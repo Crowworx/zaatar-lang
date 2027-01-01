@@ -1,0 +1,10 @@
+🌿 I made my own programming language: ZaatarLang!
+
+Programs, websites, games and APIs in one friendly language, with classes, match/case, lambda functions, SQLite, a web server, desktop apps and a game loop.
+
+Download ZaatarLang 3.0 for Windows:
+https://github.com/Crowworx/zaatar-lang/releases/latest
+
+print "Hello from ZaatarLang 🌿"
+
+Made by Crowworx. Feedback and stars are welcome ⭐

@@ -1,0 +1,22 @@
+{
+  "name": "zaatarlang",
+  "displayName": "ZaatarLang",
+  "description": "Syntax highlighting for ZaatarLang (.zt)",
+  "version": "3.0.0",
+  "publisher": "Crowworx",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [{
+      "id": "zaatar",
+      "aliases": ["ZaatarLang", "zaatar"],
+      "extensions": [".zt"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "zaatar",
+      "scopeName": "source.zaatar",
+      "path": "./syntaxes/zaatar.tmLanguage.json"
+    }]
+  }
+}

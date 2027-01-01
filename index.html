@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZaatarLang - Programs, Websites and Games in One Language</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#0f2417;color:#eaffef;text-align:center}
+header{padding:70px 20px 40px}h1{font-size:56px;margin:0}.tag{font-size:22px;color:#b7e4c7}
+.btn{display:inline-block;background:#7ac74f;color:#10231a;font-weight:bold;padding:16px 30px;border-radius:999px;text-decoration:none;margin:10px;font-size:19px}
+.btn.alt{background:transparent;color:#b7e4c7;border:2px solid #7ac74f}
+main{max-width:920px;margin:auto;padding:20px;text-align:left}
+pre{background:#07150d;border:1px solid #245c38;border-radius:16px;padding:22px;overflow:auto;font-size:16px;line-height:1.55}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:#17351f;border-radius:16px;padding:20px}
+footer{color:#8fb89b;padding:36px}
+</style>
+</head>
+<body>
+<header>
+<h1>🌿 ZaatarLang</h1>
+<p class="tag">Programs, websites, games and APIs in one friendly language.</p>
+<a class="btn" href="https://github.com/Crowworx/zaatar-lang/releases/latest">Download for Windows</a>
+<a class="btn alt" href="https://github.com/Crowworx/zaatar-lang">View on GitHub</a>
+</header>
+<main>
+<pre>print "Hello from ZaatarLang 🌿"
+let games = ["Zaatar Race", "Snow Sniper"]
+for game in games:
+    print "- " + game
+
+class Car:
+    func init(name, speed):
+        self.name = name
+        self.speed = speed
+    func nitro():
+        self.speed += 50
+        return self.speed</pre>
+<div class="cards">
+<div class="card"><h2>🌐 Websites &amp; APIs</h2><p>Real web server, routes, forms and automatic JSON with serve().</p></div>
+<div class="card"><h2>🖥️ Desktop Apps</h2><p>Windows programs with buttons, labels and input boxes.</p></div>
+<div class="card"><h2>🎮 Games</h2><p>Canvas drawing, keyboard input and a 60 FPS game loop.</p></div>
+<div class="card"><h2>🗄️ Data</h2><p>Lists, maps, SQLite databases, files, JSON and fetch().</p></div>
+</div>
+</main>
+<footer>Made by Crowworx · ZaatarLang 3.0</footer>
+</body>
+</html>

@@ -1,0 +1,15 @@
+// Desktop program in ZaatarLang
+app("Zaatar App 🌿", 520, 460)
+let score = 0
+label("Welcome to Zaatar App", 22)
+let name_box = entry("Type your name")
+let message = label("Score: 0", 18)
+func play():
+    score = score + 10
+    set_text(message, value(name_box) + ", your score: " + score)
+func reset():
+    score = 0
+    set_text(message, "Score: 0")
+button("Play and win 10 points 🏆", play)
+button("Reset", reset)
+run_app()

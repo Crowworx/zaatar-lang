@@ -1,0 +1,52 @@
+// ZaatarLang 3.0 - professional English syntax
+print "Hello from ZaatarLang 🌿"
+let owner = "Crowworx"
+let games = ["Zaatar Race", "Snow Sniper"]
+push(games, "New Game")
+print "Owner: {owner}"
+for game in games:
+    print "- " + game
+
+let player = {name: "Crowworx", score: 90}
+player.score += 10
+print player.name + " has " + player.score + " points"
+
+for i from 1 to 5:
+    if i == 3:
+        continue
+    print "count " + i
+
+let double = fn(x) => x * 2
+print "double(21) = " + double(21)
+
+func grade(score):
+    if score >= 90:
+        return "Legendary"
+    elif score >= 70:
+        return "Great"
+    else:
+        return "Keep going"
+print grade(player.score)
+
+match player.score:
+    case 100:
+        print "Perfect score 🏆"
+    default:
+        print "Not perfect yet"
+
+class Car:
+    func init(name, speed):
+        self.name = name
+        self.speed = speed
+    func nitro():
+        self.speed += 50
+        return self.speed
+
+let car = Car("Zaatar GT", 120)
+print car.name + " speed " + car.speed
+print "After nitro: " + car.nitro()
+
+try:
+    print 10 / 0
+catch error:
+    print "Caught: " + error

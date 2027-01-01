@@ -1,0 +1,18 @@
+// A real website in ZaatarLang
+let visits = 0
+func site(request):
+    if request.path == "/":
+        visits = visits + 1
+        let body = card("Welcome 🌿", "A real website written in ZaatarLang. Visit #" + visits)
+        body = body + link_button("About", "/about") + link_button("API", "/api")
+        body = body + heading("Try the form", 2) + search_box("q", "Your name")
+        if contains(request.data, "q"):
+            body = body + card("Hello " + request.data["q"], "Your form reached the server")
+        return page("Zaatar Website", body)
+    if request.path == "/about":
+        return page("About", card("One language", "Programs, websites, games and APIs by Crowworx") + link_button("Home", "/"))
+    if request.path == "/api":
+        return {language: "ZaatarLang", version: "3.0", visits: visits, time: now()}
+    return {status: 404, content: page("Not found", paragraph("This page does not exist") + link_button("Home", "/"))}
+
+serve(8080, site)

@@ -1,0 +1,26 @@
+// Game in ZaatarLang: move with arrow keys, collect the star
+window("Zaatar Game 🌿", 800, 600)
+let x = 380
+let y = 280
+let score = 0
+let star_x = random(40, 740)
+let star_y = random(40, 540)
+func frame():
+    if key("left"):
+        x = x - 6
+    if key("right"):
+        x = x + 6
+    if key("up"):
+        y = y - 6
+    if key("down"):
+        y = y + 6
+    if abs(x - star_x) < 45 and abs(y - star_y) < 45:
+        score = score + 1
+        star_x = random(40, 740)
+        star_y = random(40, 540)
+    clear()
+    set_background("#10231a")
+    circle(star_x, star_y, 18, "#ffd166")
+    rect(x, y, 44, 44, "#7ac74f")
+    draw_text(400, 30, "Score: " + score, "white", 24)
+game_loop(frame)

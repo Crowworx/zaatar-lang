@@ -1,0 +1,7 @@
+# قاعدة بيانات بلغة زعتر
+افتح_قاعدة("scores.db")
+نفذ_قاعدة("CREATE TABLE IF NOT EXISTS scores (name TEXT, points INTEGER)")
+نفذ_قاعدة("INSERT INTO scores VALUES (?, ?)", ["Crowworx", 100])
+خلي النتائج = استعلم("SELECT name, points FROM scores ORDER BY points DESC")
+لكل صف في النتائج:
+    اطبع صف["name"] + ": " + صف["points"] 

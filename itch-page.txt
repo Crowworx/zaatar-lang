@@ -1,0 +1,21 @@
+Title: ZaatarLang - Programming Language
+Short description: Programs, websites, games and APIs in one friendly language by Crowworx.
+Kind of project: Downloadable
+Classification: Tools
+Tags: programming, language, tool, windows, beginner-friendly, game-development, web
+Price: Free / $0 or donate
+
+Description:
+ZaatarLang is a programming language by Crowworx for building desktop programs, real websites and APIs, games, and automation - all with one friendly English syntax (Arabic syntax is supported too).
+
+Features:
+- Classes, match/case, lambda functions, try/catch, modules
+- Web server with routes, forms and automatic JSON
+- Desktop apps with buttons and input boxes
+- Game canvas with keyboard input and a game loop
+- SQLite databases, files, JSON and fetch
+- Windows installer that adds the zaatar command to PATH
+
+Download ZaatarLang-Setup.exe, install it, open a new terminal and run:
+zaatar --version
+zaatar repl
