@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ZaatarLang",
+  "scopeName": "source.zaatar",
+  "patterns": [
+    { "include": "#comments" }, { "include": "#strings" }, { "include": "#keywords" },
+    { "include": "#numbers" }, { "include": "#builtins" }
+  ],
+  "repository": {
+    "comments": { "patterns": [{ "name": "comment.line.zaatar", "match": "(//|#).*$" }] },
+    "strings": { "patterns": [{ "name": "string.quoted.double.zaatar", "begin": "\"", "end": "\"" }] },
+    "keywords": { "patterns": [{ "name": "keyword.control.zaatar",
+      "match": "\\b(let|var|const|if|elif|else|while|for|in|from|to|repeat|times|func|function|def|fn|return|break|continue|import|try|catch|class|match|case|default|and|or|not|true|false|null|print)\\b" }] },
+    "numbers": { "patterns": [{ "name": "constant.numeric.zaatar", "match": "\\b[0-9]+(\\.[0-9]+)?\\b" }] },
+    "builtins": { "patterns": [{ "name": "support.function.zaatar",
+      "match": "\\b(len|push|pop|sort|random|choice|input|serve|page|card|app|button|label|entry|window|rect|circle|game_loop|fetch|query|db_open|db_exec)\\b" }] }
+  }
+}

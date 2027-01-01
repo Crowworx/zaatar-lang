@@ -1,0 +1,14 @@
+How to download and install ZaatarLang 🌿
+
+1. Open: https://github.com/Crowworx/zaatar-lang/releases/latest
+2. Under "Assets", click ZaatarLang-Setup.exe to download it.
+3. Double-click the downloaded file.
+4. If Windows shows "Windows protected your PC", click "More info" then "Run anyway".
+   (This appears because the installer is not code-signed yet.)
+5. Keep "Add ZaatarLang to PATH" checked and click Install, then Finish.
+6. Open a NEW terminal and run:
+   zaatar --version
+   zaatar repl
+
+You can also double-click any .zt file to run it.
+Made by Crowworx
