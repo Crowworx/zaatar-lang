@@ -1,0 +1,5 @@
+# ZaatarLang
+> A programming language by Crowworx for websites, desktop apps, games and APIs.
+> English-first syntax, Arabic also supported. Files end in .zt.
+> AI agents: run `zaatar guide ai`, verify with `zaatar check file.zt --json`,
+> inspect `zaatar effects file.zt --json`, scaffold with `zaatar new name`.

@@ -1,9 +1,9 @@
 @echo off
 cd /d "%~dp0"
-title Install ZaatarLang 3.0
+title Install ZaatarLang 3.1.0
 set "DEST=%LOCALAPPDATA%\Programs\ZaatarLang"
 echo ============================================
-echo   Installing ZaatarLang 3.0
+echo   Installing ZaatarLang 3.1.0
 echo   To: %DEST%
 echo ============================================
 echo.

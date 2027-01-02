@@ -1,16 +1,42 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-لغة زعتر ZaatarLang 3.0 - لغة برمجة عربية بسيطة من Crowworx
+لغة زعتر ZaatarLang 3.1 - لغة برمجة عربية بسيطة من Crowworx
 مفسّر صغير: يقرأ ملفات .zt وينفّذها.
 """
-import sys, re, os, io, contextlib, math, random, time, json, html, sqlite3, urllib.request, urllib.parse
+import sys, re, os, io, contextlib, math, random, time, json, html, sqlite3, urllib.request, urllib.parse, ipaddress, socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime
 
 KEYWORDS = {"اطبع","خلي","لو","وإلا","طالما","كرر","مرات","دالة","ارجع","صح","غلط","و","أو","مش","فاضي"}
-sys.setrecursionlimit(100000)
+VERSION = "3.1.0"
+sys.setrecursionlimit(10000)
 AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+MAX_FILE_BYTES = 10_000_000
+MAX_FETCH_BYTES = 2_000_000
+MAX_BODY_BYTES = 1_000_000
+MAX_REPEAT = 1_000_000
+
+def safe_path(base_dir, path):
+    """Resolve path inside base_dir; block ../ traversal and symlink escapes."""
+    base = os.path.realpath(base_dir)
+    full = os.path.realpath(os.path.join(base, str(path)))
+    if os.path.commonpath([base, full]) != base:
+        raise ZaatarError("blocked: file path escapes the project folder")
+    return full
+
+def safe_link(url):
+    text = str(url).strip()
+    scheme = urllib.parse.urlparse(text).scheme.lower()
+    if scheme and scheme not in ("http", "https", "mailto"):
+        return "#blocked"
+    return text
+
+def safe_color(color):
+    text = str(color).strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{3,8}", text) or re.fullmatch(r"[a-zA-Z]{3,20}", text):
+        return text
+    return "#1d5c38"
 
 class ZaatarError(Exception): pass
 class ReturnSignal(Exception):
@@ -59,7 +85,7 @@ def tokenize_line(text, line_no):
             value = value.translate(AR_DIGITS)
             value = float(value) if "." in value else int(value)
         elif kind == "string":
-            value = bytes(value[1:-1], "utf-8").decode("unicode_escape") if "\\" in value else value[1:-1]
+            value = value[1:-1].replace("\\\\", "\0").replace("\\n", "\n").replace("\\t", "\t").replace("\\r", "\r").replace('\\"', '"').replace("\\'", "'").replace("\0", "\\")
         tokens.append(Token(kind, value, line_no))
     return tokens
 
@@ -399,14 +425,14 @@ class Interpreter:
         def _sort(lst):
             return sorted(lst)
         def _read(path):
-            with open(os.path.join(self.base_dir, str(path)), encoding="utf-8") as f:
-                return f.read()
+            with open(safe_path(self.base_dir, path), encoding="utf-8") as f:
+                return f.read(MAX_FILE_BYTES)
         def _write(path, text):
-            with open(os.path.join(self.base_dir, str(path)), "w", encoding="utf-8") as f:
+            with open(safe_path(self.base_dir, path), "w", encoding="utf-8") as f:
                 f.write(show(text))
             return True
         def _append_file(path, text):
-            with open(os.path.join(self.base_dir, str(path)), "a", encoding="utf-8") as f:
+            with open(safe_path(self.base_dir, path), "a", encoding="utf-8") as f:
                 f.write(show(text))
             return True
         self.builtins = {
@@ -429,11 +455,11 @@ class Interpreter:
             "أصغر": lambda *a: min(a),
             "نوع": lambda x: {int:"رقم",float:"رقم",str:"نص",bool:"صح/غلط",list:"قائمة",dict:"خريطة",type(None):"فاضي"}.get(type(x), "كائن"),
             "وقت": lambda: time.time(),
-            "انتظر": lambda sec: time.sleep(float(sec)),
+            "انتظر": lambda sec: time.sleep(max(0.0, min(float(sec), 3600.0))),
             "اقرأ_ملف": _read,
             "اكتب_ملف": _write,
             "ضيف_لملف": _append_file,
-            "ملف_موجود": lambda path: os.path.exists(os.path.join(self.base_dir, str(path))),
+            "ملف_موجود": lambda path: os.path.exists(safe_path(self.base_dir, path)),
             # رسوم وألعاب
             "نافذة": self._gui_window,
             "لون_الخلفية": self._gui_bg,
@@ -447,12 +473,12 @@ class Interpreter:
             "شغّل_موقع": self._web_serve,
             "شغل_موقع": self._web_serve,
             "صفحة": self._html_page,
-            "عنوان": lambda text, level=1: f"<h{int(level)}>{html.escape(show(text))}</h{int(level)}>",
+            "عنوان": lambda text, level=1: f"<h{max(1, min(6, int(level)))}>{html.escape(show(text))}</h{max(1, min(6, int(level)))}>",
             "فقرة": lambda text: f"<p>{html.escape(show(text))}</p>",
             "بطاقة": lambda title, text: f'<div class="card"><h2>{html.escape(show(title))}</h2><p>{html.escape(show(text))}</p></div>',
-            "زر_رابط": lambda text, url: f'<a class="btn" href="{html.escape(str(url), quote=True)}">{html.escape(show(text))}</a>',
-            "رابط": lambda text, url: f'<a href="{html.escape(str(url), quote=True)}">{html.escape(show(text))}</a>',
-            "صورة": lambda url, alt="": f'<img src="{html.escape(str(url), quote=True)}" alt="{html.escape(show(alt), quote=True)}">',
+            "زر_رابط": lambda text, url: f'<a class="btn" href="{html.escape(safe_link(url), quote=True)}">{html.escape(show(text))}</a>',
+            "رابط": lambda text, url: f'<a href="{html.escape(safe_link(url), quote=True)}">{html.escape(show(text))}</a>',
+            "صورة": lambda url, alt="": f'<img src="{html.escape(safe_link(url), quote=True)}" alt="{html.escape(show(alt), quote=True)}">',
             "خانة_بحث": lambda name="q", label="ابحث": f'<form method="get"><input name="{html.escape(str(name), quote=True)}" placeholder="{html.escape(show(label), quote=True)}"><button>ابحث</button></form>',
             "جيسون": lambda data: json.dumps(data, ensure_ascii=False),
             "من_جيسون": lambda text: json.loads(str(text)),
@@ -545,6 +571,7 @@ class Interpreter:
 
     # ---------- مواقع ويب ----------
     def _html_page(self, title, body, color="#1d5c38"):
+        color = safe_color(color)
         return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(show(title))}</title>
 <style>body{{font-family:Arial,sans-serif;margin:0;background:#f4fbf5;color:#17351f}}
@@ -558,12 +585,16 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
     def _web_serve(self, port, handler, host="127.0.0.1"):
         interp = self
         class Handler(BaseHTTPRequestHandler):
+            server_version = "ZaatarLang"
+            sys_version = ""
             def log_message(self, *args):
                 pass
             def _handle(self, method):
                 parsed = urllib.parse.urlparse(self.path)
                 query = dict(urllib.parse.parse_qsl(parsed.query))
                 length = int(self.headers.get("Content-Length") or 0)
+                if length > MAX_BODY_BYTES:
+                    self.send_response(413); self.end_headers(); return
                 raw = self.rfile.read(length).decode("utf-8", "replace") if length else ""
                 form = dict(urllib.parse.parse_qsl(raw)) if raw else {}
                 data = {**query, **form}
@@ -585,15 +616,22 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
                         body = show(result)
                 except Exception as e:
                     status, content_type = 500, "text/html; charset=utf-8"
-                    body = interp._html_page("غلطة في الموقع", f"<div class='card'><p>{html.escape(str(e))}</p></div>")
+                    print(f"ZaatarLang web error: {e}")
+                    body = interp._html_page("غلطة في الموقع", "<div class='card'><p>Something went wrong.</p></div>")
                 data = body.encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(len(data)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Content-Security-Policy", "default-src 'self'; img-src https: data:; style-src 'unsafe-inline'")
                 self.end_headers()
                 self.wfile.write(data)
             def do_GET(self): self._handle("GET")
             def do_POST(self): self._handle("POST")
+        if str(host) not in ("127.0.0.1", "localhost", "::1"):
+            print("WARNING: site is exposed beyond this computer. Put it behind HTTPS and a real server for production.")
         server = ThreadingHTTPServer((str(host), int(port)), Handler)
         print(f"🌿 موقع زعتر شغال على http://{host}:{int(port)}")
         print("اقفله بـ Ctrl+C")
@@ -603,12 +641,26 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
             print("اتقفل الموقع")
         return True
     def _http_get(self, url):
-        req = urllib.request.Request(str(url), headers={"User-Agent": "ZaatarLang/2.0"})
-        with urllib.request.urlopen(req, timeout=20) as response:
-            return response.read().decode("utf-8", "replace")
+        def validate(target):
+            parsed = urllib.parse.urlparse(str(target))
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                raise ZaatarError("fetch only allows http:// and https:// URLs")
+            for info in socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80)):
+                ip = ipaddress.ip_address(info[4][0])
+                if not ip.is_global:
+                    raise ZaatarError("fetch blocked: address points to a private or local network")
+            return str(target)
+        class GuardedRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                validate(newurl)
+                return super().redirect_request(req, fp, code, msg, headers, newurl)
+        opener = urllib.request.build_opener(GuardedRedirect())
+        req = urllib.request.Request(validate(url), headers={"User-Agent": "ZaatarLang/" + VERSION})
+        with opener.open(req, timeout=20) as response:
+            return response.read(MAX_FETCH_BYTES).decode("utf-8", "replace")
     # ---------- قواعد بيانات ----------
     def _db_open(self, path="zaatar.db"):
-        self.db = sqlite3.connect(os.path.join(self.base_dir, str(path)))
+        self.db = sqlite3.connect(safe_path(self.base_dir, path))
         self.db.row_factory = sqlite3.Row
         return True
     def _ensure_db(self):
@@ -709,6 +761,8 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
         elif kind == "forrange":
             start = int(self.eval(stmt[2], env, stmt[5]))
             end = int(self.eval(stmt[3], env, stmt[5]))
+            if abs(end - start) > MAX_REPEAT:
+                raise ZaatarError(f"line {stmt[5]}: range is too large (max {MAX_REPEAT})")
             step = 1 if end >= start else -1
             for i in range(start, end + step, step):
                 env.set(stmt[1], i)
@@ -726,7 +780,7 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
                 self.run(stmt[2], env)
         elif kind == "import":
             path = str(self.eval(stmt[1], env, stmt[2]))
-            full = os.path.join(self.base_dir, path)
+            full = safe_path(self.base_dir, path)
             if not os.path.exists(full):
                 raise ZaatarError(f"سطر {stmt[2]}: مش لاقي ملف الاستيراد {path}")
             old_dir = self.base_dir
@@ -768,6 +822,8 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
                     raise ZaatarError(f"سطر {stmt[3]}: الحلقة طولت قوي، وقفناها عشان ما تعلّقش")
         elif kind == "repeat":
             count = int(self.eval(stmt[1], env, stmt[3]))
+            if count > MAX_REPEAT:
+                raise ZaatarError(f"line {stmt[3]}: repeat count is too large (max {MAX_REPEAT})")
             for _ in range(max(0, count)):
                 try:
                     self.run(stmt[2], env)
@@ -893,12 +949,20 @@ footer{{text-align:center;color:#5b7563;padding:24px}}</style></head>
                         return show(left) + show(right)
                     return left + right
                 if op == "-": return left - right
-                if op == "*": return left * right
+                if op == "*":
+                    if isinstance(left, (str, list)) and isinstance(right, int) and len(left) * max(right, 0) > 1_000_000:
+                        raise ZaatarError(f"line {line_no}: result is too large")
+                    if isinstance(right, (str, list)) and isinstance(left, int) and len(right) * max(left, 0) > 1_000_000:
+                        raise ZaatarError(f"line {line_no}: result is too large")
+                    return left * right
                 if op == "/":
                     if right == 0: raise ZaatarError(f"سطر {line_no}: القسمة على صفر ممنوعة")
                     return left / right
                 if op == "%": return left % right
-                if op == "**": return left ** right
+                if op == "**":
+                    if abs(right) > 1000 or (abs(left) > 1 and abs(right) * math.log10(abs(left)) > 10000):
+                        raise ZaatarError(f"line {line_no}: power result is too large")
+                    return left ** right
                 if op == "==": return left == right
                 if op == "!=": return left != right
                 if op == ">": return left > right
@@ -922,7 +986,7 @@ def parse_source(source):
     return Parser(lines).parse_block(lines[0].indent if lines else 0)
 
 def repl():
-    print("ZaatarLang 3.0 REPL 🌿  type exit to quit")
+    print("ZaatarLang " + VERSION + " REPL 🌿  type exit to quit")
     interp = Interpreter()
     buffer = []
     while True:
@@ -950,22 +1014,168 @@ def repl():
         except Exception as e:
             print(f"Error: {e}")
 
+# ---------- AI-agent tooling (like Blood: docs in the tool, JSON errors, effects) ----------
+GUIDE = {
+ "ai": """ZaatarLang for AI agents:
+1. Run: zaatar guide syntax   (offline docs, no web needed)
+2. Write main.zt, then: zaatar check main.zt --json
+3. Fix errors using the JSON fields: line, message, hint.
+4. Run: zaatar effects main.zt --json   to see file/network/db/gui use before running.
+5. Run: zaatar run main.zt
+New project: zaatar new my-app  (creates main.zt + AGENTS.md)""",
+ "syntax": """print "Hello"
+let name = "Crowworx"
+print "Hi {name}"
+let games = ["Zaatar Race"]
+push(games, "Snow Sniper")
+for game in games:
+    print "- " + game
+func double(x):
+    return x * 2
+let triple = fn(x) => x * 3
+if double(2) == 4:
+    print "ok"
+elif false:
+    print "no"
+else:
+    print "?"
+while false:
+    print "loop"
+repeat 3 times:
+    print "again"
+match 2:
+    case 2:
+        print "two"
+    default:
+        print "other"
+class Car:
+    func init(name):
+        self.name = name
+let car = Car("Zaatar")
+print car.name
+try:
+    print 1 / 0
+catch error:
+    print "caught"
+Arabic syntax also works: اطبع / خلي / لو / دالة / ارجع""",
+ "web": """func home(request):
+    if request.path == "/api":
+        return {"ok": true, "lang": "ZaatarLang"}
+    return page("My Site", card("Hello", "Built with ZaatarLang") + link_button("API", "/api"))
+serve(8080, home)
+Request fields: path, method, data, body, url. Returning a map/list sends JSON.
+Helpers: page, heading, paragraph, card, link_button, link, image, search_box.
+fetch(url) reads a public http/https page. Local/private addresses are blocked.""",
+ "app": """app("My App")
+label("Hello")
+let name = entry("Your name")
+func greet():
+    set_text(result, "Hi " + value(name))
+let result = label("")
+button("Greet", greet)
+run_app()""",
+ "game": """window("Zaatar Game", 800, 600)
+let x = 100
+func frame():
+    clear()
+    if key("right"):
+        x += 5
+    rect(x, 300, 60, 30, "#7ac74f")
+    draw_text(400, 60, "Zaatar", "white", 28)
+game_loop(frame)""",
+ "data": """write_file("notes.txt", "hello")
+print read_file("notes.txt")
+db_open("app.db")
+db_exec("CREATE TABLE IF NOT EXISTS games (name TEXT)")
+db_exec("INSERT INTO games VALUES (?)", ["Zaatar Race"])
+print query("SELECT * FROM games")
+print to_json({"ok": true})
+print parse_json("{\"a\": 1}")
+Files and databases must stay inside the project folder.""",
+ "security": """ZaatarLang security defaults:
+- File read/write/import/database paths cannot escape the project folder (../ is blocked).
+- fetch() allows only public http/https; private/local addresses and redirects to them are blocked.
+- Web server binds 127.0.0.1 by default, caps request bodies at 1 MB, sends security headers, and hides error details.
+- HTML helpers escape text and block javascript: links and CSS color injection.
+- Loop/repeat/power/string-size guards stop runaway programs.
+- SQL: always pass values as parameters: db_exec("... WHERE name = ?", [name])
+A .zt program is still code: only run programs you trust, like any language.""",
+}
+EFFECTS = {
+ "file": ["read_file","write_file","append_file","file_exists","اقرأ_ملف","اكتب_ملف","ضيف_لملف","ملف_موجود","import","استورد"],
+ "network": ["fetch","اجلب","serve","شغّل_موقع","شغل_موقع"],
+ "database": ["db_open","db_exec","query","افتح_قاعدة","نفذ_قاعدة","استعلم"],
+ "gui": ["window","game_loop","app","run_app","نافذة","حلقة_لعبة","تطبيق","شغّل_التطبيق"],
+ "input": ["input","اسأل"],
+ "time": ["sleep","انتظر"],
+}
+def scan_effects(source):
+    found = {}
+    for effect, names in EFFECTS.items():
+        hits = sorted({n for n in names if re.search(r"(?<![\w])" + re.escape(n) + r"\s*\(", source) or (n in ("import","استورد") and re.search(r"^\s*" + n + r"\s", source, re.M))})
+        if hits:
+            found[effect] = hits
+    return found
+
+def error_hint(message):
+    if "not defined" in message: return "Define the variable first with: let name = value"
+    if "escapes the project folder" in message: return "Keep files inside the project folder; ../ paths are blocked."
+    if "private or local" in message: return "fetch() only reaches public internet addresses."
+    if "مسافات" in message or "indent" in message.lower(): return "Indent block lines with 4 spaces under if/for/func headers."
+    if "expected" in message or "متوقع" in message: return "Check brackets and the colon at the end of block headers."
+    return "Run: zaatar guide syntax"
+
+def new_project(name):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,60}", name or ""):
+        print("Error: project name must use letters, numbers, - or _"); return 2
+    if os.path.exists(name) and os.listdir(name):
+        print(f"Error: folder {name} already exists and is not empty"); return 2
+    os.makedirs(name, exist_ok=True)
+    with open(os.path.join(name, "main.zt"), "w", encoding="utf-8") as f:
+        f.write('print "Hello from ZaatarLang"\nlet games = ["Zaatar Race"]\nfor game in games:\n    print "- " + game\n')
+    with open(os.path.join(name, "AGENTS.md"), "w", encoding="utf-8") as f:
+        f.write("# ZaatarLang project\n\nAI agents: run `zaatar guide ai`, write .zt code, verify with `zaatar check main.zt --json`, inspect `zaatar effects main.zt --json`, then `zaatar run main.zt`.\n")
+    print(f"Created {name}/main.zt and {name}/AGENTS.md")
+    print(f"Run it: zaatar run {name}/main.zt")
+    return 0
+
+
 def main():
     args = sys.argv[1:]
+    json_mode = "--json" in args
+    args = [a for a in args if a != "--json"]
     if not args or args[0] in ("repl", "--repl"):
         repl(); return
     if args[0] in ("--version", "-v", "version"):
-        print("ZaatarLang 3.0.0"); return
+        print(json.dumps({"name": "ZaatarLang", "version": VERSION}) if json_mode else "ZaatarLang " + VERSION); return
     if args[0] in ("--help", "-h", "help"):
-        print("ZaatarLang 3.0.0 🌿")
+        print("ZaatarLang " + VERSION + " 🌿")
         print("Usage:")
-        print("  zaatar run <file.zt>     run a program")
-        print("  zaatar check <file.zt>   check syntax without running")
-        print("  zaatar repl              interactive shell")
-        print("  zaatar <file.zt>         run a program")
+        print("  zaatar run <file.zt> [--json]     run a program")
+        print("  zaatar check <file.zt> [--json]   check syntax (JSON errors for AI agents)")
+        print("  zaatar effects <file.zt> [--json] list file/network/db/gui effects")
+        print("  zaatar guide [ai|syntax|web|app|game|data|security]")
+        print("  zaatar new <name>                 create a project with AGENTS.md")
+        print("  zaatar doctor                     check this install")
+        print("  zaatar repl                       interactive shell")
+        print("  zaatar <file.zt>                  run a program")
+        return
+    if args[0] == "guide":
+        topic = args[1] if len(args) > 1 else "ai"
+        if topic == "all":
+            print("\n\n".join(GUIDE.values())); return
+        if topic not in GUIDE:
+            print("Topics: " + ", ".join(GUIDE) + ", all"); sys.exit(2)
+        print(GUIDE[topic]); return
+    if args[0] == "new":
+        sys.exit(new_project(args[1] if len(args) > 1 else ""))
+    if args[0] == "doctor":
+        info = {"name": "ZaatarLang", "version": VERSION, "python": sys.version.split()[0],
+                "platform": sys.platform, "ok": True}
+        print(json.dumps(info) if json_mode else f"ZaatarLang {VERSION} OK (Python {info['python']}, {sys.platform})")
         return
     command = "run"
-    if args[0] in ("run", "check"):
+    if args[0] in ("run", "check", "effects"):
         command = args[0]; args = args[1:]
     if not args:
         print("Usage: zaatar run <file.zt>"); sys.exit(2)
@@ -973,15 +1183,34 @@ def main():
     try:
         with open(path, encoding="utf-8") as f:
             source = f.read()
+        if command == "effects":
+            effects = scan_effects(source)
+            if json_mode:
+                print(json.dumps({"ok": True, "file": path, "effects": effects}, ensure_ascii=False))
+            else:
+                print("Effects in " + path + ": " + (", ".join(effects) if effects else "none (pure computation)"))
+            return
         if command == "check":
             parse_source(source)
-            print(f"OK: {path} syntax is valid")
+            print(json.dumps({"ok": True, "file": path, "effects": scan_effects(source)}, ensure_ascii=False)
+                  if json_mode else f"OK: {path} syntax is valid")
             return
         run_source(source, os.path.dirname(os.path.abspath(path)))
     except FileNotFoundError:
-        print(f"Error: file not found: {path}"); sys.exit(1)
+        if json_mode:
+            print(json.dumps({"ok": False, "error": {"message": f"file not found: {path}", "hint": "Check the file path."}}))
+        else:
+            print(f"Error: file not found: {path}")
+        sys.exit(1)
     except ZaatarError as e:
-        print(f"ZaatarLang error: {e}"); sys.exit(1)
+        message = str(e)
+        line_match = re.search(r"(?:line|سطر) (\d+)", message)
+        if json_mode:
+            print(json.dumps({"ok": False, "error": {"line": int(line_match.group(1)) if line_match else None,
+                               "message": message, "hint": error_hint(message)}}, ensure_ascii=False))
+        else:
+            print(f"ZaatarLang error: {e}")
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

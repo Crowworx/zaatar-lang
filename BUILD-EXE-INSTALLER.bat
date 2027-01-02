@@ -23,16 +23,16 @@ echo.
 echo Done! Your installer is in dist-installer\ZaatarLang-Setup.exe
 echo Share that single file - anyone can install ZaatarLang like Python.
 start "" dist-installer
-pause
+if not "%ZAATAR_NO_PAUSE%"=="1" pause
 exit /b 0
 :install_inno
 echo Inno Setup not found. Installing it with winget...
 winget install --id JRSoftware.InnoSetup -e --accept-source-agreements --accept-package-agreements
 echo Close this window and run BUILD-EXE-INSTALLER.bat again.
-pause
+if not "%ZAATAR_NO_PAUSE%"=="1" pause
 exit /b 1
 :fail
 echo.
 echo BUILD FAILED. Take a screenshot of the last lines and send it.
-pause
+if not "%ZAATAR_NO_PAUSE%"=="1" pause
 exit /b 1

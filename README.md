@@ -3,7 +3,7 @@
 A professional English programming language by **Crowworx** for programs, websites, games, APIs and automation. Source files use the `.zt` extension. Arabic syntax from earlier versions still works.
 
 ## Download & install (like Python)
-1. Download **ZaatarLang-3.0.0-Windows.zip** and extract it.
+1. Download **ZaatarLang-3.1.0-Windows.zip** and extract it.
 2. Double-click **`INSTALL-ZaatarLang.bat`**. It installs to `%LOCALAPPDATA%\Programs\ZaatarLang`, adds `zaatar` to PATH, associates `.zt` files, and adds a Start Menu shortcut. No admin needed.
 3. Open a **new** terminal and run `zaatar --version`, `zaatar repl`, or `zaatar run examples\main.zt`. Double-clicking any `.zt` file also runs it.
 4. Uninstall anytime with `UNINSTALL-ZaatarLang.bat` in the install folder.
@@ -89,3 +89,17 @@ Tested with a generated **10,000-line** program (ran in about 0.23s here), recur
 Package manager, larger standard library, native Rust interpreter, and standalone executables.
 
 Made by Crowworx
+
+## For AI agents
+
+Like Blood, ZaatarLang ships its docs inside the tool so agents never guess:
+
+```
+zaatar guide ai
+zaatar new my-app
+zaatar check my-app/main.zt --json
+zaatar effects my-app/main.zt --json
+zaatar run my-app/main.zt
+```
+
+See `AGENTS.md`, `SKILL.md`, `llms.txt` and `SECURITY.md`.

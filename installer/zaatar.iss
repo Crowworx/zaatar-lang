@@ -1,6 +1,6 @@
 ; Inno Setup script - builds ZaatarLang-Setup.exe (like the Python installer)
 #define MyAppName "ZaatarLang"
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "3.1.0"
 #define MyAppPublisher "Crowworx"
 
 [Setup]

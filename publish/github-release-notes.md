@@ -1,21 +1,21 @@
-# ZaatarLang 3.0.0 🌿
+# ZaatarLang 3.1.0 🌿
 
-The first public release of ZaatarLang, a programming language by Crowworx for programs, websites, games and APIs.
+Security + AI-agent release by Crowworx.
+
+## Security
+- File/database/import paths cannot escape the project folder.
+- `fetch()` reaches public http/https only; private/local addresses blocked, even via redirects.
+- Web server: localhost by default, security headers, 1 MB body cap, hidden error details.
+- HTML helpers block `javascript:` links and CSS injection; runaway-program guards.
+
+## For AI agents (like Blood)
+- `zaatar guide ai|syntax|web|app|game|data|security` - docs inside the tool, offline.
+- `zaatar check main.zt --json` - structured errors with line + hint.
+- `zaatar effects main.zt --json` - file/network/db/gui use before running.
+- `zaatar new my-app` - scaffold with AGENTS.md. SKILL.md and llms.txt included.
 
 ## Download
-- **ZaatarLang-Setup.exe** - recommended for Windows users. Installs ZaatarLang, adds `zaatar` to PATH, and associates `.zt` files. No Python needed.
-- **ZaatarLang-3.0.0-Windows.zip** - portable package with the batch installer and full source.
+- **ZaatarLang-Setup.exe** - Windows installer. Keep "Add ZaatarLang to PATH" checked.
+- **ZaatarLang-3.1.0-Windows.zip** - portable package with full source.
 
-## Highlights
-- Professional English syntax, Arabic syntax still supported
-- Websites and APIs, desktop apps, games, SQLite, JSON and fetch
-- Classes, match/case, lambda functions, try/catch and modules
-- CLI: `zaatar run`, `zaatar check`, `zaatar repl`
-- Tested with a generated 10,000-line program
-
-## Quick start
-```text
-zaatar --version
-zaatar repl
-zaatar run examples\main.zt
-```
+After installing, open a new terminal: `zaatar --version`, `zaatar guide ai`, `zaatar repl`.
